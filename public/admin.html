@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin | Rangjodi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Hind:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="top"><a class="logo" href="index.html">Rangjodi</a><nav id="nav"></nav></header>
+<main>
+  <h1>Orders</h1>
+  <div class="row" style="margin:12px 0">
+    <label for="flt" style="margin:0">Show</label>
+    <select id="flt" style="width:auto"></select>
+    <button class="btn alt" id="refresh">Refresh</button>
+    <span id="count" class="m"></span>
+  </div>
+  <div id="list"></div>
+</main>
+<script type="module">
+import { sb, CONFIG, h, getProfile, renderNav, rings, timeline, statusLabel, STATUSES, SET_NAMES, money, fmtDate } from './common.js';
+const profile = await getProfile();
+if (!profile || profile.role !== 'admin') { location.href = 'index.html'; }
+renderNav(profile, 'admin');
+const flt = document.getElementById('flt');
+flt.append(h('option', { value: '' }, 'Open orders'), h('option', { value: 'all' }, 'All orders'), ...STATUSES.map(([v, l]) => h('option', { value: v }, l)));
+const OPEN = ['placed', 'confirmed', 'preparing', 'packed', 'shipped'];
+
+async function load() {
+  let q = sb.from('orders').select('*, profiles(full_name, phone), order_events(*)').order('created_at', { ascending: false });
+  if (flt.value === '') q = q.in('status', OPEN); else if (flt.value !== 'all') q = q.eq('status', flt.value);
+  const { data, error } = await q;
+  const list = document.getElementById('list');
+  if (error) { list.replaceChildren(h('div', { class: 'msg err' }, 'Could not load orders: ' + error.message)); return; }
+  document.getElementById('count').textContent = `${data.length} order${data.length === 1 ? '' : 's'}`;
+  if (!data.length) { list.replaceChildren(h('div', { class: 'box' }, 'Nothing here.')); return; }
+  list.replaceChildren(...data.map(card));
+}
+
+function card(o) {
+  const ai = o.ai_result || {};
+  const photoBox = h('div', { class: 'm small' }, 'Loading photo...');
+  if (o.photo_path) sb.storage.from('outfit-photos').createSignedUrl(o.photo_path, 3600).then(({ data }) => {
+    photoBox.replaceChildren(data ? h('a', { href: data.signedUrl, target: '_blank', rel: 'noopener' }, h('img', { class: 'prev', src: data.signedUrl, alt: 'Customer outfit photo', style: 'max-height:220px' })) : 'Photo unavailable');
+  });
+  const st = h('select', { id: 'st-' + o.id }, STATUSES.map(([v, l]) => h('option', { value: v, selected: v === o.status }, l)));
+  const note = h('input', { id: 'nt-' + o.id, maxlength: 200, placeholder: 'Message the customer will see (optional)' });
+  const cour = h('input', { id: 'co-' + o.id, value: o.courier || '', placeholder: 'Courier' });
+  const trk = h('input', { id: 'tr-' + o.id, value: o.tracking_no || '', placeholder: 'Tracking number' });
+  const msg = h('div', { role: 'status' });
+  const save = h('button', { class: 'btn', type: 'button', onclick: async () => {
+    save.disabled = true; msg.className = ''; msg.textContent = 'Saving...';
+    const upd = { status: st.value, status_note: note.value.trim() || null, courier: cour.value.trim() || null, tracking_no: trk.value.trim() || null };
+    if (upd.status === 'shipped' && !upd.tracking_no) { save.disabled = false; msg.className = 'msg err'; msg.textContent = 'Add a tracking number before marking as shipped (or type "hand delivery").'; return; }
+    const { error } = await sb.from('orders').update(upd).eq('id', o.id);
+    save.disabled = false;
+    if (error) { msg.className = 'msg err'; msg.textContent = 'Not saved: ' + error.message; return; }
+    msg.className = 'msg ok'; msg.textContent = 'Saved. The customer can see this now.'; setTimeout(load, 800);
+  } }, 'Update order');
+  return h('article', { class: 'box order' },
+    h('div', { class: 'order-head' }, h('h3', null, `#${o.order_no} · ${o.profiles ? o.profiles.full_name : 'Customer'}`), h('span', { class: 'pill ' + o.status }, statusLabel(o.status))),
+    h('p', { style: 'margin:6px 0' }, `${o.item_type} · ${SET_NAMES[o.set_type]} · size ${o.size} · `, h('b', null, money(o.price)), ` · ${fmtDate(o.created_at)}`),
+    ai.pattern && ai.shade_hex ? rings(ai.pattern, ai.shade_hex) : null,
+    h('p', { class: 'small', style: 'margin:0' }, h('b', null, 'Shades: '), (ai.pattern ? [...new Set(ai.pattern)] : o.shades).join(', ')),
+    h('p', { class: 'small m' }, `AI read: ${(ai.outfit_colours || []).map(c => c.shade + ' ' + c.share + '%').join(', ')}; metallic ${ai.metallic || '-'}; confidence ${ai.confidence || '-'}. ${ai.notes || ''}`),
+    o.customer_note && h('p', { class: 'small' }, h('b', null, 'Customer note: '), o.customer_note),
+    h('p', { class: 'small' }, h('b', null, 'Ship to: '), `${o.ship_name}, ${o.ship_phone}, ${o.ship_address}, ${o.ship_city}, ${o.ship_state} ${o.ship_pincode}`),
+    photoBox,
+    h('div', { class: 'grid2' }, h('div', null, h('label', { for: st.id }, 'Status'), st), h('div', null, h('label', { for: note.id }, 'Message to customer'), note),
+      h('div', null, h('label', { for: cour.id }, 'Courier'), cour), h('div', null, h('label', { for: trk.id }, 'Tracking number'), trk)),
+    h('p', null, save), msg, timeline(o.order_events));
+}
+flt.onchange = load; document.getElementById('refresh').onclick = load; load();
+</script></body></html>
