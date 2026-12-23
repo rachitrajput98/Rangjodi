@@ -1,186 +1,108 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rangjodi | Matching chudi for any outfit</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Hind:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css"></head>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RangJodi — Handcrafted & Custom Bangles</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
 <body>
-<header class="top"><a class="logo" href="index.html">Rangjodi</a><nav id="nav"></nav></header>
-<main>
-  <h1>Your outfit. Our colour.</h1>
-  <p class="m">Upload a photo of your lehenga, saree, suit, gown or any cloth. Our AI reads the colours and suggests matching chudi sets. Basic ₹699, Bridal Premium ₹999.</p>
-
-  <section id="auth" class="box" hidden>
-    <h2 style="margin-top:0">Sign in to start</h2>
-    <div class="tabs" role="tablist">
-      <button role="tab" id="t-in" aria-selected="true">Sign in</button>
-      <button role="tab" id="t-up" aria-selected="false">Create account</button>
-    </div>
-    <form id="authForm" novalidate>
-      <div id="signupOnly" hidden class="grid2">
-        <div><label for="a-name">Full name</label><input id="a-name" autocomplete="name"></div>
-        <div><label for="a-phone">Mobile number</label><input id="a-phone" inputmode="tel" autocomplete="tel"></div>
-      </div>
-      <div class="grid2">
-        <div><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email" required></div>
-        <div><label for="a-pass">Password</label><input id="a-pass" type="password" minlength="8" autocomplete="current-password" required></div>
-      </div>
-      <p><button class="btn" id="authBtn" type="submit">Sign in</button></p>
-      <div id="authMsg" role="status"></div>
-    </form>
-  </section>
-
-  <section id="shop" hidden>
-    <div class="box">
-      <h2 style="margin-top:0">1. Upload your outfit</h2>
-      <div class="grid2">
-        <div><label for="item">What is it?</label>
-          <select id="item"><option>Lehenga</option><option>Saree</option><option>Suit</option><option>Gown</option><option>Blouse</option><option>Dupatta</option><option>Cloth</option></select></div>
-        <div><label for="file">Photo</label><input id="file" type="file" accept="image/*"></div>
-      </div>
-      <p class="m small">Use a clear photo in daylight with the outfit filling the frame. Bad light can change colours.</p>
-      <canvas id="prev" hidden></canvas>
-      <p><button class="btn" id="analyzeBtn" disabled>Find matching chudi</button></p>
-      <div id="anaMsg" role="status"></div>
-    </div>
-
-    <div id="result" hidden>
-      <h2>2. Pick your set</h2>
-      <div class="box"><b>Colours we found</b><div class="chips" id="chips" style="margin:8px 0"></div><p id="aiNote" class="m" style="margin:0"></p></div>
-      <div class="sets" id="sets" style="margin-top:12px"></div>
-
-      <h2>3. Delivery</h2>
-      <form class="box" id="orderForm" novalidate>
-        <div class="grid2">
-          <div><label for="o-size">Bangle size</label><select id="o-size"><option>2.4</option><option selected>2.6</option><option>2.8</option></select></div>
-          <div><label for="o-name">Name</label><input id="o-name" autocomplete="name" required></div>
-          <div><label for="o-phone">Mobile number</label><input id="o-phone" inputmode="tel" autocomplete="tel" required></div>
-          <div><label for="o-pin">Pincode</label><input id="o-pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" required></div>
-          <div><label for="o-city">City</label><input id="o-city" autocomplete="address-level2" required></div>
-          <div><label for="o-state">State</label><input id="o-state" autocomplete="address-level1" required></div>
-        </div>
-        <label for="o-addr">Full address</label><textarea id="o-addr" rows="3" autocomplete="street-address" required></textarea>
-        <label for="o-note">Note for us (optional)</label><input id="o-note" maxlength="300">
-        <p class="m small" id="payNote"></p>
-        <p><button class="btn" id="orderBtn" type="submit">Place order</button></p>
-        <div id="orderMsg" role="status"></div>
-      </form>
+  <header>
+    <a class="brand" href="/">RANG<span>JODI</span></a>
+    <nav>
+      <a href="#collection">Collection</a>
+      <a href="/orders.html">Track Order</a>
+      <button class="cart-btn" id="openCart">Bag (<span id="cartCount">0</span>)</button>
+    </nav>
+  </header>
+  <section class="hero">
+    <div class="badge">Made to Order • WhatsApp Checkout</div>
+    <h1>Har Rang, Har Jodi — Pick Design, Order on WhatsApp.</h1>
+    <p>Choose your design and bangle size on the website, then jump straight to WhatsApp with your full order summary.</p>
+    <div class="cta-row">
+      <a href="#collection" class="btn-primary">Select Designs</a>
+      <a href="https://wa.me/919905122139?text=Hi%20RangJodi!%20I%20want%20to%20share%20a%20custom%20bangle%20design." target="_blank" rel="noopener" class="btn-outline">Direct WhatsApp</a>
     </div>
   </section>
-  <p class="m small" style="margin-top:28px">Colours on screen can differ slightly from real glass. We confirm your exact shades with a photo before dispatch.</p>
-</main>
-<script type="module">
-import { sb, CONFIG, h, getProfile, renderNav, rings, swatch, money } from './common.js';
-
-const $ = id => document.getElementById(id);
-const say = (el, text, kind) => { el.className = text ? 'msg ' + (kind || '') : ''; el.textContent = text || ''; };
-let profile = null, mode = 'in', analysis = null, photo = null, chosen = 0;
-
-async function init() {
-  profile = await getProfile();
-  renderNav(profile, 'shop');
-  $('auth').hidden = !!profile; $('shop').hidden = !profile;
-  if (profile) {
-    $('o-name').value ||= profile.full_name || ''; $('o-phone').value ||= profile.phone || '';
-    $('payNote').textContent = CONFIG.PAYMENT_NOTE;
-  }
-}
-function setMode(m) {
-  mode = m;
-  $('t-in').setAttribute('aria-selected', m === 'in'); $('t-up').setAttribute('aria-selected', m === 'up');
-  $('signupOnly').hidden = m === 'in'; $('authBtn').textContent = m === 'in' ? 'Sign in' : 'Create account';
-  $('a-pass').autocomplete = m === 'in' ? 'current-password' : 'new-password';
-}
-$('t-in').onclick = () => setMode('in'); $('t-up').onclick = () => setMode('up');
-if (location.hash === '#signup') setMode('up');
-
-$('authForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const email = $('a-email').value.trim(), password = $('a-pass').value, msg = $('authMsg');
-  if (!email || password.length < 8) return say(msg, 'Enter your email and a password of at least 8 characters.', 'err');
-  $('authBtn').disabled = true; say(msg, '');
-  try {
-    if (mode === 'up') {
-      const full_name = $('a-name').value.trim(), phone = $('a-phone').value.trim();
-      if (!full_name || phone.length < 10) throw new Error('Please enter your name and a 10-digit mobile number.');
-      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name, phone } } });
-      if (error) throw error;
-      if (!data.session) { say(msg, 'Account created. Check your email to confirm it, then sign in.', 'ok'); setMode('in'); return; }
-    } else {
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+  <section class="section" id="collection">
+    <div class="filters" id="filters"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <div class="drawer-backdrop" id="backdrop">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h3>Selected Designs</h3>
+        <button class="btn-outline" id="closeCart" style="padding:6px 12px;">Close</button>
+      </div>
+      <div class="drawer-items" id="cartItems"></div>
+      <div class="drawer-foot">
+        <div class="total-line"><span>Estimated Total</span><span id="cartTotal">₹0</span></div>
+        <input type="text" id="custName" placeholder="Your Name" />
+        <input type="text" id="custCity" placeholder="City / Pincode" />
+        <textarea id="custNote" rows="2" placeholder="Outfit shade / custom note (optional)"></textarea>
+        <button class="btn-primary" id="checkoutBtn" style="width:100%;">Continue to WhatsApp</button>
+      </div>
+    </div>
+  </div>
+  <footer>© 2026 RangJodi • WhatsApp Orders: +91 9905122139</footer>
+  <script type="module">
+    import { PRODUCTS, WHATSAPP } from "/store.js";
+    const categories = ["All", ...new Set(PRODUCTS.map(p => p.category))];
+    let activeCat = "All";
+    let cart = JSON.parse(localStorage.getItem("rj_cart") || "[]");
+    const filtersEl = document.getElementById("filters"), gridEl = document.getElementById("grid"), backdrop = document.getElementById("backdrop");
+    function renderFilters() {
+      filtersEl.innerHTML = categories.map(c => `<button class="chip ${c === activeCat ? "active" : ""}" data-cat="${c}">${c}</button>`).join("");
+      filtersEl.querySelectorAll(".chip").forEach(btn => { btn.onclick = () => { activeCat = btn.dataset.cat; renderFilters(); renderGrid(); }; });
     }
-    await init();
-  } catch (err) { say(msg, err.message || 'Something went wrong. Please try again.', 'err'); }
-  finally { $('authBtn').disabled = false; }
-});
-
-// Shrink the photo before upload: faster, cheaper, and enough for colour reading.
-async function shrink(file) {
-  const bmp = await createImageBitmap(file);
-  const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
-  const c = $('prev'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
-  const b64 = await new Promise(r => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1]); f.readAsDataURL(blob); });
-  c.hidden = false; return { blob, b64 };
-}
-$('file').onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  try { photo = await shrink(f); $('analyzeBtn').disabled = false; say($('anaMsg'), ''); }
-  catch { photo = null; $('analyzeBtn').disabled = true; say($('anaMsg'), 'This photo could not be opened. Please use a JPG or PNG.', 'err'); }
-};
-
-$('analyzeBtn').onclick = async () => {
-  if (!photo) return;
-  const btn = $('analyzeBtn'); btn.disabled = true; btn.textContent = 'Reading your outfit...'; say($('anaMsg'), '');
-  try {
-    const { data: { session } } = await sb.auth.getSession();
-    const r = await fetch('/api/analyze', { method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
-      body: JSON.stringify({ image: photo.b64, item_type: $('item').value }) });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || 'Could not analyse this photo.');
-    analysis = data; chosen = 0; showResult();
-  } catch (err) { say($('anaMsg'), err.message, 'err'); }
-  finally { btn.disabled = false; btn.textContent = 'Find matching chudi'; }
-};
-
-function showResult() {
-  $('result').hidden = false;
-  $('chips').replaceChildren(...analysis.outfit_colours.map(c =>
-    h('span', { class: 'chip' }, swatch(analysis.shade_hex[c.shade]), c.shade + (c.share ? ' ' + c.share + '%' : ''))));
-  $('aiNote').textContent = (analysis.notes || '') + (analysis.confidence === 'low' ? ' We are not fully sure about the colour in this photo, so we will confirm before dispatch.' : '');
-  renderSets();
-  $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-function renderSets() {
-  $('sets').replaceChildren(...analysis.sets.map((s, i) => h('label', { class: 'box set' + (i === chosen ? ' sel' : '') },
-    h('input', { type: 'radio', name: 'set', checked: i === chosen, onchange: () => { chosen = i; renderSets(); } }), h('b', null, s.name),
-    rings(s.pattern, analysis.shade_hex),
-    h('div', null, [...new Set(s.pattern)].join(' + ')),
-    h('div', { class: 'm small' }, s.blurb), h('div', { class: 'price' }, money(s.price)))));
-}
-
-$('orderForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const v = id => $(id).value.trim(), msg = $('orderMsg');
-  if (!analysis || !photo) return say(msg, 'Upload your outfit photo first.', 'err');
-  if (!v('o-name') || v('o-phone').replace(/\D/g, '').length < 10 || !/^\d{6}$/.test(v('o-pin')) || !v('o-city') || !v('o-state') || v('o-addr').length < 10)
-    return say(msg, 'Please fill in your name, 10-digit mobile number, 6-digit pincode, city, state and full address.', 'err');
-  $('orderBtn').disabled = true; say(msg, 'Placing your order...');
-  try {
-    const s = analysis.sets[chosen], path = `${profile.user.id}/${crypto.randomUUID()}.jpg`;
-    const up = await sb.storage.from('outfit-photos').upload(path, photo.blob, { contentType: 'image/jpeg' });
-    if (up.error) throw up.error;
-    const { data, error } = await sb.from('orders').insert({
-      item_type: $('item').value, set_type: s.type, shades: s.shades, size: $('o-size').value,
-      ship_name: v('o-name'), ship_phone: v('o-phone'), ship_address: v('o-addr'), ship_city: v('o-city'),
-      ship_state: v('o-state'), ship_pincode: v('o-pin'), photo_path: path, customer_note: v('o-note') || null,
-      ai_result: { outfit_colours: analysis.outfit_colours, metallic: analysis.metallic, confidence: analysis.confidence, notes: analysis.notes, pattern: s.pattern, shade_hex: analysis.shade_hex }
-    }).select('order_no').single();
-    if (error) throw error;
-    location.href = 'account.html?placed=' + data.order_no;
-  } catch (err) { say(msg, 'We could not place the order: ' + (err.message || 'please try again.'), 'err'); $('orderBtn').disabled = false; }
-});
-init();
-</script></body></html>
+    function renderGrid() {
+      const list = activeCat === "All" ? PRODUCTS : PRODUCTS.filter(p => p.category === activeCat);
+      gridEl.innerHTML = list.map(p => `
+        <article class="card">
+          <div class="card-img">${p.image ? `<img src="${p.image}" alt="${p.name}">` : p.category}</div>
+          <div class="card-body">
+            <div class="card-cat">${p.category}</div>
+            <div class="card-title">${p.name}</div>
+            <div class="card-desc">${p.desc}</div>
+            <div class="card-row" style="gap:8px;">
+              <select class="size-sel" id="design-${p.id}" style="flex:1;">${p.designs.map(d => `<option value="${d}">${d}</option>`).join("")}</select>
+              <select class="size-sel" id="size-${p.id}">${p.sizes.map(s => `<option value="${s}">Size ${s}</option>`).join("")}</select>
+            </div>
+            <div class="card-row" style="padding-top:6px;"><div class="price">₹${p.price}</div></div>
+            <button class="add-btn" data-id="${p.id}">Select & Add</button>
+          </div>
+        </article>`).join("");
+      gridEl.querySelectorAll(".add-btn").forEach(btn => {
+        btn.onclick = () => {
+          const p = PRODUCTS.find(x => x.id === btn.dataset.id);
+          cart.push({ id: p.id, name: p.name, design: document.getElementById(`design-${p.id}`).value, size: document.getElementById(`size-${p.id}`).value, price: p.price });
+          saveCart(); backdrop.classList.add("open");
+        };
+      });
+    }
+    function saveCart() {
+      localStorage.setItem("rj_cart", JSON.stringify(cart));
+      document.getElementById("cartCount").textContent = cart.length;
+      const itemsEl = document.getElementById("cartItems");
+      itemsEl.innerHTML = cart.length ? cart.map((item, i) => `<div class="cart-item"><div><strong>${item.name}</strong><small>${item.design} • Size ${item.size} • ₹${item.price}</small></div><button class="remove-btn" data-i="${i}">Remove</button></div>`).join("") : `<p style="color:var(--muted);">No designs selected yet.</p>`;
+      itemsEl.querySelectorAll(".remove-btn").forEach(b => { b.onclick = () => { cart.splice(Number(b.dataset.i), 1); saveCart(); }; });
+      document.getElementById("cartTotal").textContent = `₹${cart.reduce((s, x) => s + x.price, 0)}`;
+    }
+    document.getElementById("openCart").onclick = () => backdrop.classList.add("open");
+    document.getElementById("closeCart").onclick = () => backdrop.classList.remove("open");
+    backdrop.onclick = e => { if (e.target === backdrop) backdrop.classList.remove("open"); };
+    document.getElementById("checkoutBtn").onclick = () => {
+      if (!cart.length) return alert("Select at least one design first.");
+      const name = document.getElementById("custName").value.trim() || "Customer";
+      const city = document.getElementById("custCity").value.trim() || "Not specified";
+      const note = document.getElementById("custNote").value.trim();
+      const total = cart.reduce((s, x) => s + x.price, 0);
+      const lines = cart.map((x, i) => `${i + 1}. ${x.name} | Design: ${x.design} | Size: ${x.size} | ₹${x.price}`).join("\n");
+      const msg = ["Hi RangJodi! Selected design order:", "", lines, "", `Estimated Total: ₹${total}`, `Name: ${name}`, `City/Pincode: ${city}`, note ? `Note: ${note}` : ""].filter(Boolean).join("\n");
+      const waUrl = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+      cart = []; saveCart(); window.location.href = waUrl;
+    };
+    renderFilters(); renderGrid(); saveCart();
+  </script>
+</body>
+</html>
